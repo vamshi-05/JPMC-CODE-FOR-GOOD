@@ -21,7 +21,7 @@ const issueSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
-  image: [
+  images: [
     {
       blob: {
         type: Buffer

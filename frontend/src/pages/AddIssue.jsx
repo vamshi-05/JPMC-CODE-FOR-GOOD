@@ -9,6 +9,9 @@ import {
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 
+import { useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
 const AddIssue = () => {
   const [startTime, setStartTime] = useState(null);
   const [title, setTitle] = useState("");
@@ -18,7 +21,8 @@ const AddIssue = () => {
   const [locations, setLocations] = useState([]);
   const [selectedImages, setSelectedImages] = useState([]);
   const watchIdRef = useRef(null);
-
+     const location = useLocation();
+      const { event1 } = location.state || {};
   const event = {
     locationName: "City Beach",
     coordinator: "Alice Johnson",
@@ -69,36 +73,44 @@ const AddIssue = () => {
     }
 
     try {
-        console.log(selectedImages);
-        const token = localStorage.getItem("token");
+      console.log(selectedImages);
+      const token = localStorage.getItem("token");
+      const formData = new FormData();
+
+      // Append images
+      selectedImages.forEach((file) => {
+        formData.append("images", file); // 🔑 this name must match multer's field name
+      });
+
+      // Append other JSON data
+      formData.append("event", JSON.stringify(event));
+      formData.append("location", JSON.stringify(locations[0]));
+      formData.append("startedAt", startTime.toISOString());
+      formData.append("title", selectedIssue);
+      formData.append("description", description);
+      formData.append("tags", selectedIssue);
+      formData.append("eventId", event1._id);
+
+      console.log(event1._id, "Event ID");
+
       await fetch(`${backendURL}/issues`, {
         method: "POST",
         headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-        body: JSON.stringify({
-          event,
-          location : locations[0],
-          startedAt: startTime,
-          title: selectedIssue,
-            description,
-            tags: selectedIssue,
-            files: selectedImages,
-            eventId: event._id,
-        }),
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData
       });
 
-    //   if (selectedImages.length > 0) {
-    //     const formData = new FormData();
-    //     selectedImages.forEach((file) => formData.append("images", file));
-    //     formData.append("event", JSON.stringify(event));
+      //   if (selectedImages.length > 0) {
+      //     const formData = new FormData();
+      //     selectedImages.forEach((file) => formData.append("images", file));
+      //     formData.append("event", JSON.stringify(event));
 
-    //     await fetch(`${backendURL}/api/upload-images`, {
-    //       method: "POST",
-    //       body: formData,
-    //     });
-    //   }
+      //     await fetch(`${backendURL}/api/upload-images`, {
+      //       method: "POST",
+      //       body: formData,
+      //     });
+      //   }
 
       alert("Event ended, data and images sent to backend!");
     } catch (err) {
@@ -204,14 +216,13 @@ const AddIssue = () => {
           </div>
 
           <div>
-            <input type="text"
-                placeholder="Description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+            <input
+              type="text"
+              placeholder="Description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-
-          
 
           <div>
             <h4>📸 Upload Photos</h4>

@@ -7,14 +7,19 @@ const createIssue = async (req, res) => {
     console.log("Request body:", req.body);
     const { title, description, location,tags, eventId } = req.body;
     console.log("Location received:", location);
-    const files = req.files ? req.files.map(file => file.path) : [];
+    const files = req.files?.map(file => ({
+      blob: file.buffer, // store buffer (BLOB)
+      mimetype: file.mimetype,
+      originalname: file.originalname
+    })) || [];
+   
     console.log("Files received:", files);
 
     const newIssue = new IssueModel({
       title,
       description,
       reportedId : req.user.id,
-      files, // array of file paths
+      images : files, // array of file paths
       location,
       reportedBy: req.user.id,
       eventId,
