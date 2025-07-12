@@ -1,171 +1,114 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
-const initialAudits = [
-  {
-    id: 1,
-    title: "Walking Audit – Sector 21",
-    ward: "Ward 5",
-    location: "Sector 21 Main Road",
-    date: "2025-07-15",
-    time: "08:30 AM",
-    coordinator: "Anjali Mehta",
-    image: "https://source.unsplash.com/featured/?sidewalk",
-    description: "Join the walking audit in Sector 21 to report road safety issues such as potholes, poor signage, and blocked footpaths.",
-    status: "Registered",
-  },
-  {
-    id: 2,
-    title: "Walking Audit – Gandhi Nagar",
-    ward: "Ward 12",
-    location: "Gandhi Nagar Main Street",
-    date: "2025-07-20",
-    time: "09:00 AM",
-    coordinator: "Meera Singh",
-    image: "https://source.unsplash.com/featured/?urban",
-    description: "Help us assess road safety conditions in Gandhi Nagar. Volunteers will walk the neighborhood and log any hazards.",
-    status: "Upcoming",
-  },
-  {
-    id: 3,
-    title: "Walking Audit – Shivaji Park",
-    ward: "Ward 7",
-    location: "Shivaji Park Lane",
-    date: "2025-07-22",
-    time: "07:30 AM",
-    coordinator: "Rahul Verma",
-    image: "https://source.unsplash.com/featured/?street",
-    description: "Join us at Shivaji Park for a detailed street audit. Look for potholes, damaged footpaths, and other safety risks.",
-    status: "Upcoming",
-  },
-]
+const API = import.meta.env.VITE_API_BASE_URL;
 
 const Dashboard = () => {
-  const navigate = useNavigate()
-  const [audits, setAudits] = useState(initialAudits)
-  const [selectedAudit, setSelectedAudit] = useState(null)
+  const { token } = useAuth();
+  const [currentEvents, setCurrentEvents] = useState([]);
+  const [nearbyUpcomingEvents, setNearbyUpcomingEvents] = useState([]);
 
-  const registered = audits.filter(a => a.status === 'Registered')
-  const upcoming = audits.filter(a => a.status === 'Upcoming')
+  const userLocation = { latitude: 12.8443, longitude: 77.663 }; // Hardcoded location
 
-  const handleRegister = (auditId) => {
-    const confirmed = window.confirm("Are you sure you want to register for this walking audit?")
-    if (confirmed) {
-      setAudits(prev =>
-        prev.map(a =>
-          a.id === auditId ? { ...a, status: 'Registered' } : a
-        )
-      )
-      setSelectedAudit(null)
-    }
-  }
+  const getDistanceInKm = (lat1, lon1, lat2, lon2) => {
+    const toRad = deg => (deg * Math.PI) / 180;
+    const R = 6371; // Earth's radius in km
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
 
-  const AuditCard = ({ audit }) => (
-    <div
-      onClick={() => {
-        if (audit.status === 'Upcoming') {
-          setSelectedAudit(audit)
-        } else {
-          navigate(`/audit/${audit.id}`)
-          window.scrollTo(0, 0)
-        }
-      }}
-      className='border border-blue-200 rounded-xl overflow-hidden cursor-pointer hover:translate-y-[-10px] transition-all duration-500 bg-white'
-    >
-      <img className='bg-blue-50 h-40 w-full object-cover' src={audit.image} alt={audit.title} />
-      <div className='p-4'>
-        <div className='flex items-center gap-2 text-sm text-center text-green-500'>
-          <p className='w-2 h-2 bg-green-500 rounded-full'></p>
-          <p>{audit.status}</p>
-        </div>
-        <p className='text-gray-900 text-lg font-medium'>{audit.title}</p>
-        <p className='text-gray-600 text-sm'>{audit.location}</p>
-      </div>
-    </div>
-  )
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const res = await fetch(`${API}/events`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const { current = [], upcoming = [] } = await res.json();
 
-  const AuditSection = ({ title, data }) => (
-    <div className='w-full'>
-      <h2 className='text-2xl font-semibold text-center mb-2'>{title}</h2>
-      <div className='w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-5 gap-y-6 px-3 sm:px-0'>
-        {data.length > 0 ? (
-          data.map((audit, index) => <AuditCard key={index} audit={audit} />)
-        ) : (
-          <p className='text-gray-500 text-center col-span-full'>No audits.</p>
-        )}
-      </div>
-    </div>
-  )
+        console.log('Fetched current events:', res.json());
 
-  const AuditDetailsModal = ({ audit, onClose, onRegister }) => (
-    <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 px-4'>
-      <div className='max-w-xl w-full bg-[#f9f9f9] border border-gray-200 rounded-lg p-6 relative'>
-        <button onClick={onClose} className='absolute top-2 right-3 text-gray-600 text-xl'>&times;</button>
-        <h1 className='text-2xl font-semibold text-center mb-4'>{audit.title}</h1>
+        setCurrentEvents(current);
 
-        <div className='flex flex-col gap-2 mb-4 text-sm'>
-          <Detail label="Coordinator" value={audit.coordinator} />
-          <Detail label="Ward" value={audit.ward} />
-          <Detail label="Location" value={audit.location} />
-          <Detail label="Date" value={audit.date} />
-          <Detail label="Time" value={audit.time} />
-        </div>
+        console.log('Current events:', current);
 
-        <p className='text-sm text-gray-700 leading-relaxed mb-6'>{audit.description}</p>
+        const nearby = upcoming.filter(event => {
+          const [lon, lat] = event.location.coordinates;
+          const dist = getDistanceInKm(
+            userLocation.latitude,
+            userLocation.longitude,
+            lat,
+            lon
+          );
+          return dist <= 100;
+        });
 
-        <div className='flex gap-4 justify-center'>
-          <button
-            onClick={() => onRegister(audit.id)}
-            className='bg-indigo-500 text-white px-6 py-2 rounded-md hover:bg-indigo-600 transition'
-          >
-            Register
-          </button>
-          <button
-            onClick={onClose}
-            className='bg-gray-100 text-gray-800 px-6 py-2 rounded-md border border-gray-300 hover:bg-gray-200 transition'
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  )
+        console.log('Nearby events:', nearby);
 
-  const Detail = ({ label, value }) => (
-    <div>
-      <strong>{label}:</strong> {value}
-    </div>
-  )
+        setNearbyUpcomingEvents(nearby);
+      } catch (err) {
+        console.error('Failed to fetch events:', err);
+      }
+    };
 
-  return (
-    <div className='flex flex-col items-center gap-8 my-16 text-gray-900 md:mx-10'>
-      <div className='text-center'>
-        <h1 className='text-3xl font-medium'>Hello, Katyayani 👋</h1>
-        <p className='text-gray-600 mt-2 text-sm'>Here’s a summary of your walking audits.</p>
-      </div>
+    if (token) fetchEvents();
+  }, [token]);
 
-      <AuditSection title="Registered Audits" data={registered} />
-      <AuditSection title="Upcoming Walking Audits" data={upcoming} />
+  const EventCard = ({ event }) => {
+    const navigate = useNavigate();
 
-      <button
-        onClick={() => {
-          navigate('/audits')
-          window.scrollTo(0, 0)
-        }}
-        className='bg-blue-50 text-gray-600 px-12 py-3 rounded-full mt-10'
+    const handleClick = () => {
+      navigate(`/events/${event._id}`, { state: { event } });
+    };
+
+    return (
+      <div
+        className="border p-4 rounded-md shadow bg-white cursor-pointer"
+        onClick={handleClick}
       >
-        See All Audits
-      </button>
+        <h3 className="font-semibold text-lg">{event.name}</h3>
+        <p className="text-sm text-gray-600">{event.description}</p>
+        <p className="text-sm mt-1">📍 {event.location.address}</p>
+        <p className="text-sm">🕒 {new Date(event.startTime).toLocaleString()}</p>
+        <p className="text-sm text-gray-500 mt-1">Seats: {event.seats}</p>
+      </div>
+    );
+  };
 
-      {selectedAudit && (
-        <AuditDetailsModal
-          audit={selectedAudit}
-          onClose={() => setSelectedAudit(null)}
-          onRegister={handleRegister}
-        />
+  const Section = ({ title, events }) => (
+    <div className="w-full max-w-4xl my-8">
+      <h2 className="text-2xl font-bold mb-4">{title}</h2>
+      {events.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {events.map(event => (
+            <EventCard key={event._id} event={event} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-gray-500">No events found.</p>
       )}
     </div>
-  )
-}
+  );
 
-export default Dashboard
+  return (
+    <div className="flex flex-col items-center py-12 px-4 text-gray-900">
+      <h1 className="text-3xl font-semibold mb-2">Hello 👋</h1>
+      <p className="text-gray-600 text-sm mb-8">Your event dashboard</p>
+
+      {currentEvents.length > 0 ? (
+        <Section title="Ongoing Events" events={currentEvents} />
+      ) : (
+        <p className="text-xl text-gray-700 mb-6">No current events. Look out for nearby events!</p>
+      )}
+
+      <Section title="Nearby Upcoming Events (within 2 km)" events={nearbyUpcomingEvents} />
+    </div>
+  );
+};
+
+export default Dashboard;

@@ -11,33 +11,33 @@ export async function getUserEvents(req, res) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    const registeredEventDetails = await Promise.all(
-        (user.registeredEvents || []).map(async (eventId) => {
-            const event = await EventModel.findById(eventId).lean();
-            return event ? {
-            id: event._id,
-            name: event.name,
-            date: event.startTime,
-            location: event.location,
-            description: event.description,
-            } : null;
-        })
-    )
-    .filter(event => event !== null);
+    const registeredEventsRaw = await Promise.all(
+      (user.registeredEvents || []).map(async (eventId) => {
+        const event = await EventModel.findById(eventId).lean();
+        return event ? {
+          id: event._id,
+          name: event.name,
+          date: event.startTime,
+          location: event.location,
+          description: event.description,
+        } : null;
+      })
+    );
+    const registeredEventDetails = registeredEventsRaw.filter(event => event !== null);
 
-    const attendedEventDetails = await Promise.all(
-        (user.attendedEvents || []).map(async (eventId) => {
-            const event = await EventModel.findById(eventId).lean();
-            return event ? {
-            id: event._id,
-            name: event.name,
-            date: event.startTime,
-            location: event.location,
-            description: event.description,
-            } : null;
-        })
-    )
-    .filter(event => event !== null);
+    const attendedEventsRaw = await Promise.all(
+      (user.attendedEvents || []).map(async (eventId) => {
+        const event = await EventModel.findById(eventId).lean();
+        return event ? {
+          id: event._id,
+          name: event.name,
+          date: event.startTime,
+          location: event.location,
+          description: event.description,
+        } : null;
+      })
+    );
+    const attendedEventDetails = attendedEventsRaw.filter(event => event !== null);
 
     res.status(200).json({
       registeredEvents: registeredEventDetails,
