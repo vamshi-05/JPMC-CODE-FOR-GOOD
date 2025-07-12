@@ -1,14 +1,23 @@
+
 const mongoose = require('mongoose');
+const eventSchema = new mongoose.Schema(
+  {
+  name:        String,
+  description: String,
+  startTime:   Date,
+  endTime:     Date,
+location: {
+  address:    String,        
+  coordinates: {
+    type:  [Number],               // [longitude, latitude]
+    index: '2dsphere'              // for geospatial queries
+  }
+},
+  volunteers:  [mongoose.Schema.Types.ObjectId],
+  seats:       Number,
+  createdAt:   Date,
+  updatedAt:   Date
+  }
+);
 
-const eventSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  date: { type: Date, required: true },
-  location: { type: String, required: true },
-  description: { type: String },
-  organizer: { type: String },
-  createdAt: { type: Date, default: Date.now },
-});
-
-const Event = mongoose.model('Event', eventSchema);
-
-module.exports = Event;
+module.exports = mongoose.model('events', eventSchema);
