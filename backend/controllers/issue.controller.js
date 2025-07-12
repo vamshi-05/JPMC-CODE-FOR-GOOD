@@ -38,4 +38,5 @@ const getIssues= async (req, res) => {
 
 module.exports = {
   createIssue,
+  getIssues
 };
