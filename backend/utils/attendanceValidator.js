@@ -1,7 +1,7 @@
 import * as turf from '@turf/turf';
 
-const startCoord = [77.5946, 12.9716];
-const endCoord = [77.6016, 12.9776];
+const startCoord = [12.930906, 77.687774];
+const endCoord = [12.933396, 77.690469];
 
 export function attendanceValidator(lat, long) {
   try {
