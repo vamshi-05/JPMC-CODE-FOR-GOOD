@@ -1,10 +1,13 @@
-const multer = require('multer');
 const express = require('express');
+const multer = require('multer');
 const router = express.Router();
-const upload = multer({ dest: 'uploads/' });
-const { createIssue,getIssues } = require('../controllers/issue.controller');
+const { createIssue, getIssues } = require('../controllers/issue.controller');
 
-router.post('/', upload.array('files'), createIssue);
+// Use in-memory storage
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+
+router.post('/', upload.array('images'), createIssue);
 router.get('/', getIssues);
 
 module.exports = router;

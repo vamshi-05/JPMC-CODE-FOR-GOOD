@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext'; // Import useAuth
 import axios from 'axios'; // Import axios
 
@@ -9,6 +10,7 @@ const EventPage = () => {
   const location = useLocation();
   const { event } = location.state || {};
   const { user, token } = useAuth(); // Get user and token from AuthContext
+  const navigate = useNavigate();
 
   if (!event) {
     return <div>No event data found.</div>;
@@ -35,6 +37,8 @@ const EventPage = () => {
     }
   };
 
+
+
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-4">{event.name}</h1>
@@ -55,14 +59,26 @@ const EventPage = () => {
         <div>
           <p className="font-semibold">Organizer:</p>
           <p>{event.organizer}</p>
+      {console.log('Event data:', event)}
         </div>
       </div>
+
+
+      {event.volunteers?.includes(user?._id) ? (
+        <button
+          className="mt-8 bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
+          onClick={() => navigate('/addissue', { state: { event } })}
+        >
+          Add Issue
+        </button>
+      ) : (
       <button
         onClick={handleRegister}
         className="mt-8 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
       >
         Register for Event
       </button>
+      )}
     </div>
   );
 };

@@ -44,7 +44,7 @@ const registerForEvent = async (req, res) => {
       return res.status(404).json({ message: 'User not found.' });
     }
 
-    if (user.registeredEvents.includes(eventId)) {
+    if (user.registeredEvents.includes(eventId) && event.volunteers.includes(userId)) {
       return res.status(400).json({ message: 'You are already registered for this event.' });
     }
 
@@ -54,6 +54,7 @@ const registerForEvent = async (req, res) => {
 
     event.seats -= 1;
     user.registeredEvents.push(eventId);
+    event.volunteers.push(userId);
 
     await event.save();
     await user.save();

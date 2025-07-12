@@ -9,6 +9,7 @@ import IssuesPage from './pages/IssuesPage';
 import HistoryPage from './pages/HistoryPage';
 import EventPage from './pages/EventPage';
 import { AuthProvider } from './context/AuthContext';
+import AddIssue from './pages/AddIssue';
 
 const App = () => {
   return (
@@ -21,6 +22,7 @@ const App = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/issues" element={<IssuesPage />} />
+          <Route path="/addissue" element={<AddIssue />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/events/:id" element={<EventPage />} />
         </Routes>
