@@ -11,7 +11,7 @@ const Login = () => {
     e.preventDefault();
     try {
       await login(form.email, form.password);
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       console.log(err)
       alert('Login failed');
@@ -22,7 +22,6 @@ const Login = () => {
     <form onSubmit={handleSubmit} className='min-h-screen flex items-center justify-center bg-gray-50'>
       <div className='flex flex-col gap-3 p-8 w-full max-w-md border rounded-xl text-gray-700 text-sm shadow-xl bg-white'>
         <p className='text-2xl font-semibold'>Login</p>
-        <p>Please log in to book appointment</p>
 
         <div className='w-full'>
           <p>Email</p>

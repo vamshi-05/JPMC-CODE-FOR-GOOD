@@ -1,9 +1,9 @@
-import Dashboard from '../components/Dashboard'
+import Home from '../components/Home'
 
 const Home = () => {
   return (
     <div>
-      <Dashboard/>
+      <Home/>
     </div>
   )
 }
