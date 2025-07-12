@@ -97,7 +97,7 @@ const Dashboard = () => {
 
   return (
     <div className="flex flex-col items-center py-12 px-4 text-gray-900">
-      <h1 className="text-3xl font-semibold mb-2">Hello 👋</h1>
+      <h1 className="text-3xl font-semibold mb-2">Hello V👋</h1>
       <p className="text-gray-600 text-sm mb-8">Your event dashboard</p>
 
       {currentEvents.length > 0 ? (
