@@ -31,7 +31,7 @@ const Dashboard = () => {
         });
         const { current = [], upcoming = [] } = await res.json();
 
-        console.log('Fetched current events:', res.json());
+        
 
         setCurrentEvents(current);
 

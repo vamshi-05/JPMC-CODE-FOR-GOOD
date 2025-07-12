@@ -1,13 +1,39 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext'; // Import useAuth
+import axios from 'axios'; // Import axios
+
+const API = import.meta.env.VITE_API_BASE_URL; // Access API base URL
 
 const EventPage = () => {
   const location = useLocation();
   const { event } = location.state || {};
+  const { user, token } = useAuth(); // Get user and token from AuthContext
 
   if (!event) {
     return <div>No event data found.</div>;
   }
+
+  const handleRegister = async () => {
+    if (!user) {
+      alert('Please log in to register for an event.');
+      return;
+    }
+
+    try {
+      const response = await axios.post(`${API}/events/register`, {
+        eventId: event._id,
+        userId: user._id,
+      }, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      alert(response.data.message);
+      // Optionally, update UI to reflect registration (e.g., disable button, show "Registered")
+    } catch (error) {
+      console.error('Error registering for event:', error);
+      alert(error.response?.data?.message || 'Failed to register for the event.');
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -31,6 +57,12 @@ const EventPage = () => {
           <p>{event.organizer}</p>
         </div>
       </div>
+      <button
+        onClick={handleRegister}
+        className="mt-8 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+      >
+        Register for Event
+      </button>
     </div>
   );
 };
