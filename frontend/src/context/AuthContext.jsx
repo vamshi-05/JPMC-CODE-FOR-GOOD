@@ -15,12 +15,14 @@ export const AuthProvider = ({ children }) => {
     const res = await axios.post(`${API}/auth/login`, { email, password });
     const { token, user } = res.data;
     localStorage.setItem('token', token);
+    localStorage.setItem('name', user.name);
     setToken(token);
     setUser(user);
   };
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
+    localStorage.removeItem('name');
     setToken(null);
     setUser(null);
   }, []);

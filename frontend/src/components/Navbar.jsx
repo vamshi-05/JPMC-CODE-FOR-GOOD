@@ -10,7 +10,7 @@ const Navbar = () => {
 
   return (
     <div className="flex items-center justify-between text-sm py-4 mb-5 border-b border-b-gray-400">
-      <img onClick={() => navigate('/')} className="w-8 cursor-pointer" src={assets.verified_icon} alt="" />
+      <img onClick={() => navigate('/')} className="w-25 cursor-pointer" src={assets.navbar_logo} alt="" />
 
       <div className="flex items-center gap-4 ">
         {token ? (
