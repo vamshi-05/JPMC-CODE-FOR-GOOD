@@ -1,19 +1,14 @@
 import * as turf from '@turf/turf';
 
-const startCoord = [12.930906, 77.687774];
-const endCoord = [12.933396, 77.690469];
+const startCoord = [19.1299234, 72.872234];
+const endCoord = [19.12995600, 72.8727322];
 
 export function attendanceValidator(lat, long) {
   try {
-
-    const imagePoint = turf.point([long, lat]);
-
+    const imagePoint = turf.point([lat, long]);
     const pathLine = turf.lineString([startCoord, endCoord]);
-
-    const bufferArea = turf.buffer(pathLine, 0.05, { units: 'kilometers' });
-
+    const bufferArea = turf.buffer(pathLine, 0.5, { units: 'kilometers' });
     const isValid = turf.booleanPointInPolygon(imagePoint, bufferArea);
-
     return isValid;
 
   } catch (error) {

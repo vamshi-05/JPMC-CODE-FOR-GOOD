@@ -1,19 +1,19 @@
 const IssueModel = require('../models/issue.model');
+const UserModel = require('../models/user.model');
 const { attendanceValidator } = require('../utils/attendanceValidator');
 
 // Create Issue Controller with Multiple File Upload
 const createIssue = async (req, res) => {
   try {
-    console.log("Request body:", req.body);
+
     const { title, description, location,tags, eventId } = req.body;
-    console.log("Location received:", location);
+
     const files = req.files?.map(file => ({
       blob: file.buffer, // store buffer (BLOB)
       mimetype: file.mimetype,
       originalname: file.originalname
     })) || [];
    
-    console.log("Files received:", files);
 
     const newIssue = new IssueModel({
       title,
@@ -27,11 +27,21 @@ const createIssue = async (req, res) => {
       createdBy: req.user.id,
     });
 
-    // if(!attendanceValidator(location.latitude, location.longitude)) {
-    //   return res.status(400).json({ message: 'Invalid location for image please upload on path' });
-    // }
+   
+    const loc1 = JSON.parse(req.body.location);
+    const latitude = parseFloat(loc1.latitude);
+    const longitude = parseFloat(loc1.longitude);
 
+
+    if(!attendanceValidator(latitude,longitude)) {
+      return res.status(400).json({ message: 'Invalid location for image please upload on path' });
+    }
+
+  
+    const user = await UserModel.findById(req.user.id);
+    user.attendedEvents.push(eventId);
     await newIssue.save();
+    await user.save();
     res.status(201).json({ message: 'Issue created successfully', issue: newIssue });
   } catch (error) {
     console.error("Error creating issue:", error);

@@ -64,7 +64,7 @@ const EventPage = () => {
       </div>
 
 
-      {event.volunteers?.includes(user?._id) ? (
+      {event.volunteers?.includes(user?._id) && new Date(event.startTime) <= new Date() ? (
         <button
           className="mt-8 bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
           onClick={() => navigate('/addissue', { state: { event1: event } })}

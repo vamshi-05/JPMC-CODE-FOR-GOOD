@@ -8,9 +8,7 @@ import {
   useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-
 import { useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 
 const AddIssue = () => {
   const [startTime, setStartTime] = useState(null);
@@ -21,15 +19,15 @@ const AddIssue = () => {
   const [locations, setLocations] = useState([]);
   const [selectedImages, setSelectedImages] = useState([]);
   const watchIdRef = useRef(null);
-     const location = useLocation();
-      const { event1 } = location.state || {};
+  const location = useLocation();
+  const { event1 } = location.state || {};
+  const backendURL = import.meta.env.VITE_API_BASE_URL;
+
   const event = {
     locationName: "City Beach",
     coordinator: "Alice Johnson",
     locationLink: "https://maps.google.com/?q=0,0",
   };
-
-  const backendURL = import.meta.env.VITE_API_BASE_URL;
 
   const handleStart = () => {
     const now = new Date();
@@ -45,6 +43,7 @@ const AddIssue = () => {
             longitude: pos.coords.longitude,
           };
           setLocations((prev) => [...prev, newLocation]);
+
           const token = localStorage.getItem("token");
           fetch(`${backendURL}/api/issues`, {
             method: "POST",
@@ -55,10 +54,7 @@ const AddIssue = () => {
             body: JSON.stringify({ event, location: newLocation }),
           }).catch((err) => console.error("Failed to send location:", err));
         },
-        (err) => {
-          console.error("Location error: " + err.message);
-          alert("Location error: " + err.message);
-        },
+        (err) => alert("Location error: " + err.message),
         { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 }
       );
     } else {
@@ -73,48 +69,29 @@ const AddIssue = () => {
     }
 
     try {
-      console.log(selectedImages);
       const token = localStorage.getItem("token");
       const formData = new FormData();
 
-      // Append images
-      selectedImages.forEach((file) => {
-        formData.append("images", file); // 🔑 this name must match multer's field name
-      });
-
-      // Append other JSON data
+      selectedImages.forEach((file) => formData.append("images", file));
       formData.append("event", JSON.stringify(event));
       formData.append("location", JSON.stringify(locations[0]));
       formData.append("startedAt", startTime.toISOString());
       formData.append("title", selectedIssue);
       formData.append("description", description);
       formData.append("tags", selectedIssue);
-      formData.append("eventId", event1._id);
-
-      console.log(event1._id, "Event ID");
+      formData.append("eventId", event1?._id);
 
       await fetch(`${backendURL}/issues`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
         },
-        body: formData
+        body: formData,
       });
+      setDescription("");
 
-      //   if (selectedImages.length > 0) {
-      //     const formData = new FormData();
-      //     selectedImages.forEach((file) => formData.append("images", file));
-      //     formData.append("event", JSON.stringify(event));
-
-      //     await fetch(`${backendURL}/api/upload-images`, {
-      //       method: "POST",
-      //       body: formData,
-      //     });
-      //   }
-
-      alert("Event ended, data and images sent to backend!");
+      alert("Issue reported successfully!");
     } catch (err) {
-      console.error("Failed to end event:", err);
       alert("Failed to send event data: " + err.message);
     } finally {
       setStartTime(null);
@@ -127,7 +104,6 @@ const AddIssue = () => {
 
   useEffect(() => {
     if (!startTime) return;
-
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(interval);
   }, [startTime]);
@@ -152,11 +128,74 @@ const AddIssue = () => {
 
   const issues = ["Pavement", "Tiles", "Lighting", "Trash", "Other"];
 
+  const styles = {
+    container: {
+      padding: "2rem",
+      maxWidth: "900px",
+      margin: "auto",
+      fontFamily: "Segoe UI, sans-serif",
+    },
+    box: {
+      backgroundColor: "#f9f9f9",
+      padding: "1rem",
+      margin: "1rem 0",
+      borderRadius: "10px",
+      boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
+    },
+    button: {
+      padding: "10px 16px",
+      backgroundColor: "#007bff",
+      color: "white",
+      border: "none",
+      borderRadius: "6px",
+      cursor: "pointer",
+      marginTop: "1rem",
+    },
+    disabledButton: {
+      backgroundColor: "#6c757d",
+      cursor: "not-allowed",
+    },
+    input: {
+      width: "100%",
+      padding: "0.6rem",
+      marginTop: "0.5rem",
+      marginBottom: "1rem",
+      borderRadius: "6px",
+      border: "1px solid #ccc",
+      fontSize: "1rem",
+    },
+    imagePreview: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: "1rem",
+    },
+    imageBox: {
+      position: "relative",
+    },
+    image: {
+      width: "100px",
+      borderRadius: "6px",
+      boxShadow: "0 2px 5px rgba(0,0,0,0.1)",
+    },
+    removeBtn: {
+      position: "absolute",
+      top: "-8px",
+      right: "-8px",
+      backgroundColor: "red",
+      color: "white",
+      borderRadius: "50%",
+      fontSize: "0.75rem",
+      padding: "2px 6px",
+      border: "none",
+      cursor: "pointer",
+    },
+  };
+
   return (
-    <div style={{ padding: 20 }}>
+    <div style={styles.container}>
       <h1>Event Tracking</h1>
 
-      <div>
+      <div style={styles.box}>
         <p>
           📍 Location:{" "}
           <a href={event.locationLink} target="_blank" rel="noreferrer">
@@ -169,7 +208,10 @@ const AddIssue = () => {
       <button
         onClick={handleStart}
         disabled={!!startTime}
-        style={{ margin: "10px", padding: "10px" }}
+        style={{
+          ...styles.button,
+          ...(startTime ? styles.disabledButton : {}),
+        }}
       >
         {startTime
           ? `Started at: ${startTime.toLocaleTimeString()}`
@@ -180,31 +222,27 @@ const AddIssue = () => {
         <>
           <h3>⏱️ Elapsed Time: {getElapsedTime()}</h3>
 
-          <LiveMap locations={locations} />
-
-          <div>
-            <h4>🕒 Tracking Duration:</h4>
-            <p>
-              {startTime && currentTime
-                ? `${Math.floor((currentTime - startTime) / 1000)} seconds`
-                : "0 seconds"}
-            </p>
+          <div style={{ margin: "20px 0" }}>
+            <LiveMap locations={locations} />
           </div>
 
-          <ul>
-            {locations.map((loc, index) => (
-              <li key={index}>
-                {loc.timestamp}: {loc.latitude.toFixed(5)},{" "}
-                {loc.longitude.toFixed(5)}
-              </li>
-            ))}
-          </ul>
+          <div style={styles.box}>
+            <h4>🕒 Duration: {Math.floor((currentTime - startTime) / 1000)}s</h4>
+            <ul>
+              {locations.map((loc, index) => (
+                <li key={index}>
+                  {loc.timestamp}: {loc.latitude.toFixed(5)}, {loc.longitude.toFixed(5)}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          <div>
+          <div style={styles.box}>
             <h4>⚠️ Report an Issue</h4>
             <select
               value={selectedIssue}
               onChange={(e) => setSelectedIssue(e.target.value)}
+              style={styles.input}
             >
               <option value="">Select an issue type...</option>
               {issues.map((issue, idx) => (
@@ -213,43 +251,31 @@ const AddIssue = () => {
                 </option>
               ))}
             </select>
-          </div>
-
-          <div>
             <input
               type="text"
               placeholder="Description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              style={styles.input}
             />
           </div>
 
-          <div>
+          <div style={styles.box}>
             <h4>📸 Upload Photos</h4>
-            <input
-              type="file"
-              multiple
-              accept="image/*"
-              onChange={handleImageChange}
-            />
-            <div>
+            <input type="file" multiple accept="image/*" required onChange={handleImageChange} />
+            <div style={styles.imagePreview}>
               {selectedImages.map((img, idx) => (
-                <div key={idx}>
-                  <img
-                    src={URL.createObjectURL(img)}
-                    alt={`preview-${idx}`}
-                    width={100}
-                  />
-                  <button onClick={() => removeImage(idx)}>Remove</button>
+                <div key={idx} style={styles.imageBox}>
+                  <img src={URL.createObjectURL(img)} alt={`preview-${idx}`} style={styles.image} />
+                  <button onClick={() => removeImage(idx)} style={styles.removeBtn}>
+                    ×
+                  </button>
                 </div>
               ))}
             </div>
           </div>
 
-          <button
-            onClick={handleEnd}
-            style={{ marginTop: "20px", padding: "10px" }}
-          >
+          <button onClick={handleEnd} style={styles.button}>
             🏁 End Event & Submit Data
           </button>
         </>
@@ -258,46 +284,38 @@ const AddIssue = () => {
   );
 };
 
-// 📍 Component to show live location map
 const LiveMap = ({ locations }) => {
   const map = useMapUpdater(locations);
 
   return (
-    <div style={{ height: "400px", width: "100%", margin: "20px 0" }}>
-      <MapContainer
-        center={
-          locations.length > 0
-            ? [locations[0].latitude, locations[0].longitude]
-            : [0, 0]
-        }
-        zoom={15}
-        scrollWheelZoom
-        style={{ height: "100%", width: "100%" }}
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>"
+    <MapContainer
+      center={locations.length > 0 ? [locations[0].latitude, locations[0].longitude] : [0, 0]}
+      zoom={15}
+      scrollWheelZoom
+      style={{ height: "400px", width: "100%", borderRadius: "10px", overflow: "hidden" }}
+    >
+      <TileLayer
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>"
+      />
+      {locations.map((loc, index) => (
+        <Marker key={index} position={[loc.latitude, loc.longitude]}>
+          <Popup>
+            {loc.timestamp} <br />
+            {loc.latitude.toFixed(5)}, {loc.longitude.toFixed(5)}
+          </Popup>
+        </Marker>
+      ))}
+      {locations.length > 1 && (
+        <Polyline
+          positions={locations.map((loc) => [loc.latitude, loc.longitude])}
+          pathOptions={{ color: "blue", weight: 4 }}
         />
-        {locations.map((loc, index) => (
-          <Marker key={index} position={[loc.latitude, loc.longitude]}>
-            <Popup>
-              {loc.timestamp} <br />
-              {loc.latitude.toFixed(5)}, {loc.longitude.toFixed(5)}
-            </Popup>
-          </Marker>
-        ))}
-        {locations.length > 1 && (
-          <Polyline
-            positions={locations.map((loc) => [loc.latitude, loc.longitude])}
-            pathOptions={{ color: "blue", weight: 4 }}
-          />
-        )}
-      </MapContainer>
-    </div>
+      )}
+    </MapContainer>
   );
 };
 
-// 📍 Hook to keep the map centered as user moves
 const useMapUpdater = (locations) => {
   const mapRef = useRef();
 
